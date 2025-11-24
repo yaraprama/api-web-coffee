@@ -40,8 +40,8 @@ class User extends Authenticatable
      * Relasi ke model lain (jika kamu punya CRUD seperti Todo/Menu)
      * Contoh: User punya banyak Menu
      */
-    public function menus()
+    /**public function menus()
     {
         return $this->hasMany(Menu::class);
-    }
+    }**/
 }
