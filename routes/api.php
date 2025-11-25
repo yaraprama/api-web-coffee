@@ -3,35 +3,48 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\TodoController;
+use App\Models\User;
+use App\Models\Todo;
 
 /*
 |--------------------------------------------------------------------------
 | API Routes
 |--------------------------------------------------------------------------
-| Semua route API akan otomatis memiliki prefix "/api"
-| Contoh: /api/auth/login, /api/todos, dll.
+| Semua route API otomatis memiliki prefix "/api"
 */
 
-// Endpoint health check (tanpa auth)
-Route::get('/health', fn() => response()->json(['status' => 'ok']));
+// ========== Public Routes ==========
+Route::get('/health', fn() => ['status' => 'ok']);
 
-// ==========================
-// AUTH (Public / tanpa token)
-// ==========================
-Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::post('/login', [AuthController::class, 'login']);
-});
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login',    [AuthController::class, 'login']);
 
-// ==========================
-// AUTH (Private / butuh token)
-// ==========================
-Route::middleware('auth:sanctum')->prefix('auth')->group(function () {
-    Route::get('/me', [AuthController::class, 'me']);
+
+// ========== Protected Routes (Harus Login) ==========
+Route::middleware('auth:sanctum')->group(function () {
+
+    // User routes (todos pribadi)
+    Route::apiResource('todos', TodoController::class);
+
+    // logout
     Route::post('/logout', [AuthController::class, 'logout']);
-});
 
-// ==========================
-// TODOS (Private / butuh token)
-// ==========================
-Route::middleware('auth:sanctum')->apiResource('todos', TodoController::class);
+
+    // ===========================
+    // ADMIN ONLY ROUTES
+    // ===========================
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+
+        // List semua users
+        Route::get('/users', function () {
+            return User::select('id','name','email','role','created_at')->get();
+        });
+
+        // List semua todos + relasi user
+        Route::get('/todos', function () {
+            return Todo::with('user')->get();
+        });
+
+    });
+
+});
