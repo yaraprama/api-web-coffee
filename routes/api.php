@@ -1,67 +1,84 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\TransactionController;
+use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\TodoController;
-use App\Models\User;
-use App\Models\Product;
-use Illuminate\Support\Facades\Storage;
+use App\Http\Controllers\Api\Admin\DashboardController;
 
-// Health Check
-Route::get('/health', fn() => ['status' => 'ok']);
+/*
+|--------------------------------------------------------------------------
+| API Routes - Arua Coffee System
+|--------------------------------------------------------------------------
+*/
 
-// Auth
+// =============================================================
+// PUBLIC ROUTES (Tanpa Login)
+// =============================================================
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login',    [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login']);
 
-// Protected Routes
+Route::get('/products', [ProductController::class, 'index']);
+Route::get('/products/{product}', [ProductController::class, 'show']);
+
+
+// =============================================================
+// AUTH ROUTES (Wajib Login - Sanctum)
+// =============================================================
 Route::middleware('auth:sanctum')->group(function () {
-
-    // ===========================
-    // ROUTE DOWNLOAD FOTO PRODUK
-    // (Harus diletakkan SEBELUM {product})
-    // ===========================
-    Route::get('/products/{product}/foto', function (Product $product) {
-
-        if (! $product->foto || ! Storage::disk('public')->exists($product->foto)) {
-            abort(404, 'Foto tidak ditemukan');
-        }
-
-        return response()->download(
-            Storage::disk('public')->path($product->foto)
-        );
+    
+    // INFO USER
+    Route::get('/user', function (Request $request) {
+        return $request->user();
     });
-
-
-    // ===========================
-    // PRODUCT ROUTES
-    // ===========================
-    Route::get('/products', [TodoController::class, 'index']);
-    Route::post('/products', [TodoController::class, 'store']);
-    Route::get('/products/{product}', [TodoController::class, 'show']);
-    Route::patch('/products/{product}', [TodoController::class, 'update']);
-    Route::delete('/products/{product}', [TodoController::class, 'destroy']);
-
-
-    // Logout
+    
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    // KERANJANG (CART)
+    Route::get('/cart', [CartController::class, 'index']);
+    Route::post('/cart', [CartController::class, 'add']);
+    Route::delete('/cart/{cart}', [CartController::class, 'remove']);
 
-    // ===========================
-    // ADMIN ONLY
-    // ===========================
+    // TRANSAKSI / CHECKOUT (Sisi User)
+    Route::post('/checkout', [TransactionController::class, 'checkout']);
+    Route::get('/transactions', [TransactionController::class, 'index']);
+
+    // RESERVASI MEJA (Sisi User)
+    Route::post('/reservations', [ReservationController::class, 'store']);
+    Route::get('/my-reservations', [ReservationController::class, 'myReservations']);
+
+
+    // =============================================================
+    // ADMIN ONLY ROUTES (Hanya Role Admin)
+    // =============================================================
     Route::middleware('role:admin')->prefix('admin')->group(function () {
 
-        // List semua users
+        // MANAJEMEN USER
         Route::get('/users', function () {
-            return User::select('id','name','email','role','created_at')->get();
+            return \App\Models\User::all();
         });
 
-        // List semua produk
-        Route::get('/products', function () {
-            return Product::all();
-        });
+        // MANAJEMEN PRODUK (CRUD)
+        Route::post('/products', [ProductController::class, 'store']);
+        Route::patch('/products/{product}', [ProductController::class, 'update']);
+        Route::delete('/products/{product}', [ProductController::class, 'destroy']);
+        
+        // MONITORING TRANSAKSI (Sisi Admin)
+        // Menampilkan semua transaksi di OrdersPage.jsx
+        Route::get('/all-transactions', [TransactionController::class, 'allTransactions']);
+        
+        // Update status transaksi (Disesuaikan agar tidak double prefix /admin)
+        Route::patch('/transactions/{id}/status', [TransactionController::class, 'updateStatus']);
 
+        // MONITORING RESERVASI (Sisi Admin)
+        Route::get('/reservations', [ReservationController::class, 'index']); 
+        Route::patch('/reservations/{id}/status', [ReservationController::class, 'updateStatus']);
+        Route::delete('/reservations/{id}', [ReservationController::class, 'destroy']);
+
+        // STATISTIK DASHBOARD
+        Route::get('/dashboard-stats', [DashboardController::class, 'index']);
     });
-
 });
