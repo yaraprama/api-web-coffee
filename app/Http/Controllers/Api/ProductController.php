@@ -8,11 +8,22 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(
-            Product::orderBy('created_at', 'desc')->get()
-        );
+        // 1. Ambil kata kunci 'search' dari query parameter di URL
+        $search = $request->query('search');
+
+        // 2. Gunakan query builder dengan kondisi 'when'
+        // Jika ada variabel $search, maka filter berdasarkan nama atau kategori
+        $products = Product::when($search, function ($query, $search) {
+            return $query->where('name', 'like', '%' . $search . '%')
+                         ->orWhere('category', 'like', '%' . $search . '%')
+                         ->orWhere('description', 'like', '%' . $search . '%');
+        })
+        ->orderBy('created_at', 'desc')
+        ->get();
+
+        return response()->json($products);
     }
 
     public function store(Request $request)

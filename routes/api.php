@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ReviewController; // Tambahkan import ini
 use App\Http\Controllers\Api\Admin\DashboardController;
 
 /*
@@ -49,7 +50,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // RESERVASI MEJA (Sisi User)
     Route::post('/reservations', [ReservationController::class, 'store']);
     Route::get('/my-reservations', [ReservationController::class, 'myReservations']);
-
+    
+    // ULASAN / REVIEW (Sisi User)
+    Route::post('/reviews', [ReviewController::class, 'store']); // Pelanggan kirim ulasan
 
     // =============================================================
     // ADMIN ONLY ROUTES (Hanya Role Admin)
@@ -67,16 +70,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/products/{product}', [ProductController::class, 'destroy']);
         
         // MONITORING TRANSAKSI (Sisi Admin)
-        // Menampilkan semua transaksi di OrdersPage.jsx
         Route::get('/all-transactions', [TransactionController::class, 'allTransactions']);
-        
-        // Update status transaksi (Disesuaikan agar tidak double prefix /admin)
         Route::patch('/transactions/{id}/status', [TransactionController::class, 'updateStatus']);
 
         // MONITORING RESERVASI (Sisi Admin)
         Route::get('/reservations', [ReservationController::class, 'index']); 
         Route::patch('/reservations/{id}/status', [ReservationController::class, 'updateStatus']);
         Route::delete('/reservations/{id}', [ReservationController::class, 'destroy']);
+
+        // MANAJEMEN ULASAN (Sisi Admin)
+        Route::get('/reviews', [ReviewController::class, 'index']); // Admin melihat semua ulasan
 
         // STATISTIK DASHBOARD
         Route::get('/dashboard-stats', [DashboardController::class, 'index']);

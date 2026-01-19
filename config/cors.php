@@ -24,8 +24,11 @@ return [
     'allowed_methods' => ['*'], // semua metode: GET, POST, PUT, PATCH, DELETE
 
     'allowed_origins' => [
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
+    'https://informatika24b1.com',         // domain utama React
+    'https://www.informatika24b1.com',    // jika pakai www
+    'https://arya.informatika24b1.com', 
+    'http://localhost:5173',  // <--- TAMBAHKAN INI (Tanpa garis miring di akhir)
+        'http://127.0.0.1:5173', // Tambahkan juga ini untuk jaga-jaga
     ],
 
     'allowed_origins_patterns' => [],
